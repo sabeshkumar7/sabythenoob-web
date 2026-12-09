@@ -106,14 +106,16 @@
     const variant = theme === 'light' ? 'light' : 'dark';
     const svgLink = $('faviconSvg');
     const icoLink = $('faviconIco');
+    const png48 = $('favicon48');
     const png32 = $('favicon32');
     const png16 = $('favicon16');
     const touch = $('appleTouchIcon');
-    if (svgLink) svgLink.setAttribute('href', `assets/favicon-${variant}.svg?v=3`);
-    if (icoLink) icoLink.setAttribute('href', `favicon-${variant}.ico?v=3`);
-    if (png32) png32.setAttribute('href', `assets/favicon-${variant}-32x32.png?v=3`);
-    if (png16) png16.setAttribute('href', `assets/favicon-${variant}-16x16.png?v=3`);
-    if (touch) touch.setAttribute('href', `assets/apple-touch-icon-${variant}.png?v=3`);
+    if (svgLink) svgLink.setAttribute('href', `assets/favicon-${variant}.svg?v=4`);
+    if (icoLink) icoLink.setAttribute('href', `favicon-${variant}.ico?v=4`);
+    if (png48) png48.setAttribute('href', `assets/favicon-${variant}-48x48.png?v=4`);
+    if (png32) png32.setAttribute('href', `assets/favicon-${variant}-32x32.png?v=4`);
+    if (png16) png16.setAttribute('href', `assets/favicon-${variant}-16x16.png?v=4`);
+    if (touch) touch.setAttribute('href', `assets/apple-touch-icon-${variant}.png?v=4`);
   }
 
   function initTheme() {
