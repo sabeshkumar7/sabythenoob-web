@@ -11,7 +11,7 @@
     history.replaceState(null, '', cleanPath + location.search + location.hash);
   }
 
-  const WHATSAPP_NUMBER = '';
+  const WHATSAPP_NUMBER = '918825819421';
   const SUPPORT_EMAIL = 'sabythenoob@gmail.com';
   const WEB3FORMS_ACCESS_KEY = '';
 
@@ -64,15 +64,24 @@
 
   const $ = (id) => document.getElementById(id);
 
+  const ua = navigator.userAgent || '';
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
   function buildWhatsAppUrl(message) {
     const encoded = encodeURIComponent(message);
-    return WHATSAPP_NUMBER
-      ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`
-      : `https://api.whatsapp.com/send?text=${encoded}`;
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`;
   }
 
   function openWhatsApp(message) {
-    window.open(buildWhatsAppUrl(message), '_blank', 'noopener,noreferrer');
+    const encoded = encodeURIComponent(message);
+    const webUrl = buildWhatsAppUrl(message);
+    if (isAndroid) {
+      // Force standard WhatsApp Messenger (com.whatsapp) so Android does not launch WhatsApp Business
+      window.location.href = `intent://send?phone=${WHATSAPP_NUMBER}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
+      return;
+    }
+    window.open(webUrl, '_blank', 'noopener,noreferrer');
   }
 
   function buildGmailUrl(subject, body) {
@@ -88,6 +97,19 @@
 
   function buildMailtoUrl(subject, body) {
     return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  function openSmartGmail(subject, body) {
+    const mailtoUrl = buildMailtoUrl(subject, body);
+    if (isAndroid) {
+      window.location.href = `intent://compose?to=${encodeURIComponent(SUPPORT_EMAIL)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=${encodeURIComponent(mailtoUrl)};end`;
+      return;
+    }
+    if (isIOS) {
+      window.location.href = `googlegmail:///co?to=${encodeURIComponent(SUPPORT_EMAIL)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return;
+    }
+    window.open(buildGmailUrl(subject, body), '_blank', 'noopener,noreferrer');
   }
 
   function showToast(msg) {
@@ -205,7 +227,12 @@
 
     if (stageAction) {
       const goTarget = () => {
-        const sec = document.querySelector(HERO_STAGES[idx].target);
+        const targetHash = HERO_STAGES[idx].target;
+        if (targetHash === '#mentorship' && initShowcaseTabs.activate) {
+          initShowcaseTabs.activate('mentorship', true);
+          return;
+        }
+        const sec = document.querySelector(targetHash);
         if (sec) sec.scrollIntoView({ behavior: 'smooth' });
       };
       stageAction.addEventListener('click', goTarget);
@@ -224,6 +251,51 @@
         setSlide((idx + 1) % HERO_STAGES.length);
       }
     }, 4500);
+  }
+
+  function initShowcaseTabs() {
+    const tabs = document.querySelectorAll('[data-showcase]');
+    const panels = document.querySelectorAll('.showcase-panel');
+    if (!tabs.length || !panels.length) return;
+
+    function activateTab(id, scrollIntoView) {
+      let matched = false;
+      tabs.forEach((t) => {
+        const active = t.dataset.showcase === id;
+        if (active) matched = true;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if (!matched) return;
+
+      panels.forEach((p) => {
+        p.hidden = p.id !== id;
+      });
+
+      if (scrollIntoView) {
+        const host = $('showcase');
+        if (host) host.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    tabs.forEach((t) => {
+      t.addEventListener('click', () => activateTab(t.dataset.showcase, false));
+    });
+
+    document.querySelectorAll('a[href="#products"], a[href="#mentorship"], a[href="#youtube"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const id = link.getAttribute('href').slice(1);
+        activateTab(id, true);
+      });
+    });
+
+    const initialHash = (location.hash || '').slice(1);
+    if (initialHash === 'products' || initialHash === 'mentorship' || initialHash === 'youtube') {
+      activateTab(initialHash, false);
+    }
+
+    initShowcaseTabs.activate = activateTab;
   }
 
   function initServiceFilters() {
@@ -262,6 +334,7 @@
         if (y >= 160) {
           const probe = y + 170;
           for (const sec of sections) {
+            if (sec.hidden) continue;
             const top = sec.getBoundingClientRect().top + y;
             if (top <= probe) activeId = sec.id;
           }
@@ -349,12 +422,11 @@
     const founderGmailBtn = $('founderGmailBtn');
     if (founderGmailBtn) {
       founderGmailBtn.addEventListener('click', () => {
-        const url = buildGmailUrl(
-          'Inquiry — SabyTheNoob',
-          'Hi Saby,\n\nI would like to connect regarding your software services, mentorship, or training programs.'
+        openSmartGmail(
+          'Inquiry — SabytheNoob Interactive',
+          'Hi Saby,\n\nI would like to connect regarding your software services, Applied AI systems, mentorship, or training programs.'
         );
-        window.open(url, '_blank', 'noopener,noreferrer');
-        showToast('Opening Gmail compose');
+        showToast(isAndroid || isIOS ? 'Opening Gmail app' : 'Opening Gmail in browser');
       });
     }
 
@@ -427,16 +499,16 @@
             contactForm.reset();
             showToast(`Inquiry sent to ${SUPPORT_EMAIL}`);
           } catch (_) {
-            window.open(buildGmailUrl(payload.subject, payload.body), '_blank', 'noopener,noreferrer');
-            showToast('Opening Gmail compose');
+            openSmartGmail(payload.subject, payload.body);
+            showToast(isAndroid || isIOS ? 'Opening Gmail app' : 'Opening Gmail in browser');
           } finally {
             if (btn) btn.disabled = false;
           }
           return;
         }
 
-        window.open(buildGmailUrl(payload.subject, payload.body), '_blank', 'noopener,noreferrer');
-        showToast(`Opening Gmail compose to ${SUPPORT_EMAIL}`);
+        openSmartGmail(payload.subject, payload.body);
+        showToast(isAndroid || isIOS ? `Opening Gmail app to ${SUPPORT_EMAIL}` : `Opening Gmail in browser to ${SUPPORT_EMAIL}`);
       });
     }
 
@@ -501,6 +573,7 @@
     initTheme();
     initGlassDynamics();
     initHeroDeck();
+    initShowcaseTabs();
     initServiceFilters();
     initScrollAndDock();
     initGalleryLightbox();
