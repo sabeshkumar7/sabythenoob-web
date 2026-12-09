@@ -6,6 +6,11 @@
 (() => {
   'use strict';
 
+  if (location.protocol.startsWith('http') && /\.html$/i.test(location.pathname)) {
+    const cleanPath = location.pathname.replace(/\/index\.html$/i, '/').replace(/\.html$/i, '');
+    history.replaceState(null, '', cleanPath + location.search + location.hash);
+  }
+
   const WHATSAPP_NUMBER = '';
   const SUPPORT_EMAIL = 'sabythenoob@gmail.com';
   const WEB3FORMS_ACCESS_KEY = '';
