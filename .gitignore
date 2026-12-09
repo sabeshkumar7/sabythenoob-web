@@ -1,0 +1,16 @@
+# Personal / raw export data (never publish)
+sabythenoob-chatgpt-export.json
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+tmp/
+node_modules/
